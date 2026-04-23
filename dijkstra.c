@@ -65,7 +65,7 @@ void print_shortest_path(int src, int dest, const Vector path,
 {
     int i;
 
-        printf("%d <- ", dest);
+    printf("%d <- ", dest);
     i = dest;
     for (i = path[i]; i != src; i = path[i])
     {

@@ -7,7 +7,7 @@
 #define NUM_CALLS 10000
 #define RECOVERY_DELAY_DEFAULT 10
 
-#define FLAG 0 /* Dijkstraのテストの場合は0に、シミュレーション評価を行う場合は1にする */
+#define FLAG 1 /* Dijkstraのテストの場合は0に、シミュレーション評価を行う場合は1にする */
 
 typedef int Matrix[NODE_NUM][NODE_NUM];
 typedef int Vector[NODE_NUM];
@@ -16,6 +16,26 @@ int shortest_path(const Matrix graph, int src, int dest, Vector path,
                   Vector dist);
 void print_shortest_path(int src, int dest, const Vector path,
                          const Vector dist);
+int maxpath(const Matrix link, int src, int dest, Vector path, Vector bandwidth);
+void print_maxpath(int src, int dest, const Vector path, int max_bandwidth);
+
+#ifdef USE_MAXPATH
+#define ROUTE_ALGO_NAME "MAXPATH"
+#else
+#define ROUTE_ALGO_NAME "DIJKSTRA"
+#endif
+
+static int route_path(const Matrix graph, const Matrix bandwidth, int src, int dest,
+                      Vector path, Vector dist)
+{
+#ifdef USE_MAXPATH
+    (void)graph;
+    return maxpath(bandwidth, src, dest, path, dist);
+#else
+    (void)bandwidth;
+    return shortest_path(graph, src, dest, path, dist);
+#endif
+}
 
 /*距離行列の作成 */
 static void init_topology(Matrix graph, Matrix link)
@@ -144,7 +164,7 @@ void run_simulation(const Matrix graph, const Matrix link, int num_calls,
             }
         }
 
-        if (!shortest_path(graph, src, dest, path, dist))
+        if (!route_path(graph, bandwidth, src, dest, path, dist))
         {
             fail_count++;
             history_len[sim_time] = 0;
@@ -210,6 +230,8 @@ int main(void)
     Matrix link;
 
     init_topology(graph, link);
+    load_distance_file("distance.txt", graph, link);
+    printf("使用アルゴリズム: %s\n", ROUTE_ALGO_NAME);
 
     if (FLAG == 0)
     {
@@ -223,8 +245,17 @@ int main(void)
         printf("ノードの終点は？(0-%d)", NODE_NUM - 1);
         fscanf(stdin, "%d", &dest);
 
-        shortest_path(graph, src, dest, path, dist);
+        if (!route_path(graph, link, src, dest, path, dist))
+        {
+            printf("経路が見つかりませんでした。\n");
+            return 0;
+        }
+
+#ifdef USE_MAXPATH
+        print_maxpath(src, dest, path, dist[src]);
+#else
         print_shortest_path(src, dest, path, dist);
+#endif
         return 0;
     }
 
