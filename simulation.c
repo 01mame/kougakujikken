@@ -165,7 +165,7 @@ void run_simulation(const Matrix graph, const Matrix link, int num_calls,
             }
         }
 
-        if (!route_path(graph, bandwidth, src, dest, path, dist))
+        if (!route_path(graph, link, src, dest, path, dist))
         {
             fail_count++;
             history_len[sim_time] = 0;
