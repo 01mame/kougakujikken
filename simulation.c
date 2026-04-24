@@ -6,6 +6,7 @@
 #define MAX 9999    /* 無限大に相当する数 */
 #define NUM_CALLS 10000
 #define RECOVERY_DELAY_DEFAULT 10
+#define FIXED_SEED 1
 
 #define FLAG 1 /* Dijkstraのテストの場合は0に、シミュレーション評価を行う場合は1にする */
 
@@ -109,7 +110,7 @@ void run_simulation(const Matrix graph, const Matrix link, int num_calls,
     history_len = (int *)calloc((size_t)num_calls, sizeof(int));
     history_route = malloc(sizeof(int[NODE_NUM]) * (size_t)num_calls);
 
-    srand((unsigned)time(NULL));
+    srand(FIXED_SEED);
 
     for (i = 0; i < NODE_NUM; i++)
     {
@@ -232,6 +233,7 @@ int main(void)
     init_topology(graph, link);
     load_distance_file("distance.txt", graph, link);
     printf("使用アルゴリズム: %s\n", ROUTE_ALGO_NAME);
+    printf("simulation \n");
 
     if (FLAG == 0)
     {
