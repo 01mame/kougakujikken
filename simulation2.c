@@ -93,33 +93,6 @@ static int random_int(int min, int max)
     return min + rand() % (max - min + 1);
 }
 
-/*MAXPATH用: 現在の空き容量を重みとしたリンク行列を作成*/
-static void build_available_link(const Matrix link, const Matrix bandwidth,
-                                 Matrix available_link)
-{
-    int i;
-    int j;
-
-    for (i = 0; i < NODE_NUM; i++)
-    {
-        for (j = 0; j < NODE_NUM; j++)
-        {
-            if (i == j)
-            {
-                available_link[i][j] = 0;
-            }
-            else if (link[i][j] < 0)
-            {
-                available_link[i][j] = -1;
-            }
-            else
-            {
-                available_link[i][j] = bandwidth[i][j];
-            }
-        }
-    }
-}
-
 /*空き容量のあるリンクだけを残した探索用グラフの作成*/
 static void build_available_graph(const Matrix graph, const Matrix bandwidth,
                                   Matrix available_graph)
@@ -146,7 +119,6 @@ void run_simulation(const Matrix graph, const Matrix link, int num_calls,
 {
     int bandwidth[NODE_NUM][NODE_NUM];
     int available_graph[NODE_NUM][NODE_NUM];
-    int available_link[NODE_NUM][NODE_NUM];
     int *history_len;
     int (*history_route)[NODE_NUM];
     int reverse_route[NODE_NUM];
@@ -215,9 +187,8 @@ void run_simulation(const Matrix graph, const Matrix link, int num_calls,
         }
 
         build_available_graph(graph, bandwidth, available_graph);
-        build_available_link(link, bandwidth, available_link);
 
-        if (!route_path(available_graph, available_link, src, dest, path, dist))
+        if (!route_path(available_graph, bandwidth, src, dest, path, dist))
         {
             fail_count++;
             history_len[sim_time] = 0;

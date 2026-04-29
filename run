@@ -1,0 +1,68 @@
+from pathlib import Path
+import subprocess
+import csv
+import re
+
+BASE = Path("/home/mameta/jikken")
+PY = "/home/mameta/.venv/bin/python"
+
+
+subprocess.run(["gcc", "-Wall", "-Wextra", "-std=c11",
+                str(BASE / "simulation.c"), str(BASE / "dijkstra.c"),
+                "-o", "/tmp/simulation_dijkstra"], check=True)
+subprocess.run(["gcc", "-Wall", "-Wextra", "-std=c11", "-DUSE_MAXPATH",
+                str(BASE / "simulation.c"), str(BASE / "maxpath.c"),
+                "-o", "/tmp/simulation_maxpath"], check=True)
+subprocess.run(["gcc", "-Wall", "-Wextra", "-std=c11",
+                str(BASE / "simulation2.c"), str(BASE / "dijkstra.c"),
+                "-o", "/tmp/simulation2_dijkstra"], check=True)
+subprocess.run(["gcc", "-Wall", "-Wextra", "-std=c11", "-DUSE_MAXPATH",
+                str(BASE / "simulation2.c"), str(BASE / "maxpath.c"),
+                "-o", "/tmp/simulation2_maxpath"], check=True)
+
+
+n_values = list(range(2, 51, 2))
+
+patterns = [
+    ("simulation_dijkstra", "/tmp/simulation_dijkstra", BASE / "simulation_dijkstra_n2_50_step2.csv"),
+    ("simulation_maxpath", "/tmp/simulation_maxpath", BASE / "simulation_maxpath_n2_50_step2.csv"),
+    ("simulation2_dijkstra", "/tmp/simulation2_dijkstra", BASE / "simulation2_dijkstra_n2_50_step2.csv"),
+    ("simulation2_maxpath", "/tmp/simulation2_maxpath", BASE / "simulation2_maxpath_n2_50_step2.csv"),
+]
+
+for name, exe, out_csv in patterns:
+    rows = []
+    for n in n_values:
+        proc = subprocess.run(
+            [exe],
+            input=f"{n}\n",
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        loss_rate = None
+        success_count = None
+        fail_count = None
+        total = None
+
+        loss_match = re.search(r"損失率 = ([0-9.]+)", proc.stdout)
+        count_match = re.search(
+            r"成功回数 = ([0-9]+), 失敗回数 = ([0-9]+), 合計 = ([0-9]+)",
+            proc.stdout,
+        )
+
+        if loss_match is not None:
+            loss_rate = loss_match.group(1)
+        if count_match is not None:
+            success_count = count_match.group(1)
+            fail_count = count_match.group(2)
+            total = count_match.group(3)
+
+        rows.append([n, loss_rate, success_count, fail_count, total])
+
+    with out_csv.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["n", "loss_rate", "success_count", "fail_count", "total"])
+        writer.writerows(rows)
+
+    print(f"saved: {out_csv}")

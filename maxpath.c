@@ -9,7 +9,8 @@ typedef int Matrix[NODE_NUM][NODE_NUM];
 typedef int Vector[NODE_NUM];
 
 /* エッジ情報を保持する構造体 */
-typedef struct {
+typedef struct
+{
     int u;
     int v;
     int bandwidth;
